@@ -1,0 +1,231 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Nearby Food Tracker</title>
+    <style>
+        /* --- CSS Styling --- */
+
+        /* General & Body Setup */
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background-color: #f0f2f5;
+            display: flex;
+            justify-content: center;
+            padding: 20px;
+            margin: 0;
+            min-height: 100vh;
+        }
+
+        /* Main Container - Mobile View Focus */
+        .container {
+            background-color: #ffffff;
+            padding: 25px;
+            border-radius: 12px;
+            box-shadow: 0 4px 15px rgba(0, 0, 0, 0.1);
+            width: 100%;
+            max-width: 450px; /* Constraints for a mobile-like appearance */
+            margin-top: 30px;
+        }
+
+        /* Header */
+        h1 {
+            color: #E67E22; /* Food-related orange */
+            text-align: center;
+            margin-bottom: 20px;
+            border-bottom: 2px solid #f0f2f5;
+            padding-bottom: 10px;
+        }
+
+        /* Status Area */
+        #status {
+            text-align: center;
+            margin: 20px 0;
+            font-weight: bold;
+            color: #333;
+            min-height: 30px; /* Reserve space to prevent layout jump */
+        }
+
+        /* Button Styling */
+        #find-food-btn {
+            width: 100%;
+            padding: 15px;
+            background-color: #27AE60; /* Green for GO/Action */
+            color: white;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 18px;
+            font-weight: bold;
+            transition: background-color 0.3s ease;
+            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+        }
+
+        #find-food-btn:hover {
+            background-color: #229954;
+        }
+
+        #find-food-btn:disabled {
+            background-color: #909090;
+            cursor: not-allowed;
+        }
+
+        /* Results List */
+        #nearby-list {
+            list-style: none;
+            padding: 0;
+            margin-top: 30px;
+        }
+
+        .food-item {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            background-color: #fdfdfd;
+            padding: 15px;
+            margin-bottom: 10px;
+            border-radius: 8px;
+            border-left: 5px solid #E67E22;
+            box-shadow: 0 1px 3px rgba(0, 0, 0, 0.05);
+            transition: transform 0.2s;
+        }
+
+        .food-item:hover {
+            transform: translateY(-2px);
+        }
+
+        .food-details strong {
+            display: block;
+            font-size: 1.1em;
+            color: #333;
+        }
+
+        .food-details span {
+            color: #777;
+            font-size: 0.9em;
+        }
+        
+        /* Map link styling */
+        .map-link {
+            color: #3498DB;
+            text-decoration: none;
+            font-weight: bold;
+            font-size: 0.9em;
+        }
+        
+        .map-link:hover {
+            text-decoration: underline;
+        }
+
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>📍 Nearby Food Finder</h1>
+
+        <div id="status">Click "Find Food" to locate places near you.</div>
+
+        <button id="find-food-btn">Find Nearby Food 🌮</button>
+
+        <ul id="nearby-list">
+            </ul>
+    </div>
+
+    <script>
+        // --- JavaScript Functionality ---
+        const statusDiv = document.getElementById('status');
+        const findButton = document.getElementById('find-food-btn');
+        const nearbyList = document.getElementById('nearby-list');
+
+        // --- 1. Fake Nearby Data (To simulate API results) ---
+        const fakeNearbyPlaces = [
+            { name: "Spice Route Restaurant", distance: "0.5 km", type: "Indian" },
+            { name: "Coffee Corner Café", distance: "0.8 km", type: "Café" },
+            { name: "Pizza Palace", distance: "1.2 km", type: "Italian" },
+            { name: "Street Food Junction", distance: "1.5 km", type: "Local" },
+        ];
+
+
+        // --- 2. Main Function to Get Location and Display Results ---
+        function findNearbyFood() {
+            findButton.disabled = true;
+            statusDiv.textContent = 'Locating you... please wait.';
+
+            // Check if the browser supports Geolocation
+            if (!navigator.geolocation) {
+                statusDiv.textContent = 'Geolocation is not supported by your browser.';
+                findButton.disabled = false;
+                return;
+            }
+
+            // Get the current position
+            navigator.geolocation.getCurrentPosition(success, error, {
+                enableHighAccuracy: true,
+                timeout: 5000,
+                maximumAge: 0
+            });
+        }
+
+        // --- 3. Success Callback (Location Found) ---
+        function success(position) {
+            const latitude = position.coords.latitude;
+            const longitude = position.coords.longitude;
+
+            statusDiv.innerHTML = `Location found! <br> Lat: ${latitude.toFixed(4)}, Lon: ${longitude.toFixed(4)}`;
+            
+            // --- ACTUAL TRACKING SIMULATION ---
+            // In a real application, you would make an AJAX call here:
+            // fetch(`/api/nearby-places?lat=${latitude}&lon=${longitude}`).then(...)
+            
+            // For this demo, we use the fake data:
+            displayNearbyPlaces(fakeNearbyPlaces, latitude, longitude);
+
+            findButton.disabled = false;
+            findButton.textContent = 'Refresh Search 🔄';
+        }
+
+        // --- 4. Error Callback (Location Not Found) ---
+        function error(err) {
+            statusDiv.textContent = `Error locating you: ${err.message}. Please enable location services.`;
+            findButton.disabled = false;
+            findButton.textContent = 'Find Nearby Food 🌮';
+        }
+
+        // --- 5. Display Results in the List ---
+        function displayNearbyPlaces(places, userLat, userLon) {
+            nearbyList.innerHTML = ''; // Clear previous results
+
+            if (places.length === 0) {
+                nearbyList.innerHTML = '<li class="food-item">No nearby food places found.</li>';
+                return;
+            }
+
+            places.forEach(place => {
+                // Create a Google Maps link to search for the place near the user's location
+                const mapSearchUrl = `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(place.name)}+near+${userLat},${userLon}`;
+
+                const listItem = document.createElement('li');
+                listItem.className = 'food-item';
+                listItem.innerHTML = `
+                    <div class="food-details">
+                        <strong>${place.name}</strong>
+                        <span>${place.distance} - ${place.type}</span>
+                    </div>
+                    <div>
+                        <a href="${mapSearchUrl}" target="_blank" class="map-link">View Map</a>
+                    </div>
+                `;
+                nearbyList.appendChild(listItem);
+            });
+        }
+
+        // --- Event Listener ---
+        findButton.addEventListener('click', findNearbyFood);
+        
+        // Initial setup for the list
+        nearbyList.innerHTML = '<li class="food-item" style="border-left: 5px solid #CCC; color:#777;">Results will appear here.</li>';
+
+    </script>
+</body>
+</html>
